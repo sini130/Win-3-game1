@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>אבן, נייר ומספריים נגד שחקן (עד 10)</title>
+    <style>
+        /* ********** סגנון בסיסי ********** */
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 100px;
+            width: 100vw; 
+            box-sizing: border-box; 
+        }
+
+        /* ********** מסך פתיחה / הגדרה ********** */
+        #setup-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        #setup-screen h1 {
+            color: #f1c40f;
+            margin-bottom: 30px;
+        }
+
+        /* קלט לסיסמה ושם */
+        #name-input, #password-input {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #3498db;
+            margin-bottom: 10px;
+            width: 80%;
+            max-width: 300px;
+            text-align: right;
+        }
+
+        .gender-options button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            margin: 0 10px 20px 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .gender-options button:hover {
+            background-color: #2980b9;
+        }
+        
+        .gender-options button.selected {
+            background-color: #2ecc71;
+            font-weight: bold;
+        }
+
+        .setup-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 80%;
+            max-width: 300px;
+            margin-top: 20px;
+        }
+        
+        #feedback-message {
+            color: #e74c3c;
+            min-height: 20px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        #start-game-btn, #load-game-btn {
+            border: none;
+            border-radius: 5px;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #start-game-btn {
+            background-color: #f1c40f;
+            color: #2c3e50;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        #start-game-btn.ready {
+            opacity: 1;
+            pointer-events: auto;
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        #load-game-btn {
+            background-color: #3498db;
+            color: white;
+        }
+        #load-game-btn:hover {
+            background-color: #2980b9;
+        }
+        #load-game-btn.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* **************************************** */
+
+        /* ********** סגנון משחק ********** */
+        h1 { color: #f1c40f;
+            margin-bottom: 5px; }
+
+        #main-game {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%; 
+            max-width: 600px; 
+            box-sizing: border-box;
+        }
+
+        .score-board { 
+            display: flex;
+            flex-direction: column; 
+            width: 90%; 
+            max-width: 450px; 
+            margin: 20px auto 10px auto; 
+            padding: 10px; 
+            border: 2px solid #3498db; 
+            border-radius: 10px;
+            background-color: #34495e; 
+            position: relative; 
+        }
+
+        .current-score {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 10px; 
+        }
+        
+        .score-item { font-size: 1.1em;
+            font-weight: bold; }
+
+        #total-wins-display {
+            font-size: 1em;
+            font-weight: bold;
+            color: #f1c40f; 
+            border-top: 1px dashed #3498db;
+            padding-top: 8px;
+        }
+        
+        /* ********** יחידת הניקוד המעופפת (הספרה 1) ********** */
+        #score-effect-ball { 
+            position: fixed;
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); /* מיקום התחלתי במרכז */
+            width: 30px; 
+            height: 30px;
+            line-height: 30px; /* למרכז אנכית */
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50%; 
+            opacity: 0; 
+            pointer-events: none;
+            z-index: 1000; 
+            transition: all 0.6s cubic-bezier(0.5, -0.5, 0.5, 1.5); /* אנימציה דינמית */
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5); /* צל קטן להבלטה */
+        }
+        .player-win-color { 
+            background-color: #f1c40f; /* צבע ניצחון שחקן */
+            color: #2c3e50;
+        }
+        .robot-win-color { 
+            background-color: #e74c3c; /* צבע ניצחון רובוט */
+            color: white;
+        }
+        /* ******************************************************* */
+
+        /* ********** כפתורי בחירה ********** */
+        .choices { display: flex;
+            gap: 20px; margin: 30px 0; }
+        .choice-btn { background-color: #e74c3c; color: white;
+            border: none; border-radius: 10px; padding: 15px 25px; font-size: 1.2em; font-weight: bold; cursor: pointer; transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px #c0392b; }
+        .choice-btn:hover:not(:disabled) { background-color: #c0392b;
+            }
+        .choice-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 #c0392b;
+            }
+        .choice-btn:disabled { cursor: not-allowed; opacity: 0.6;
+            }
+
+        /* ********** כפתורי בונוס זיכרון (הוסתר כברירת מחדל) ********** */
+        #bonus-choices-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin: 30px 0;
+            padding: 20px;
+            border: 2px dashed #f1c40f;
+            border-radius: 10px;
+        }
+        .bonus-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 15px 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            box-shadow: 0 4px #2980b9;
+        }
+        .bonus-btn:hover { background-color: #2980b9;
+            }
+        .bonus-btn-container { display: flex; gap: 20px;
+            }
+
+
+        #reset-game-btn { background-color: #2ecc71; box-shadow: 0 4px #27ae60; margin-top: 20px; display: none;
+            }
+        #reset-game-btn:hover { background-color: #27ae60;
+            }
+
+        #result-message { font-size: 1.8em; margin-top: 20px; min-height: 40px; font-weight: bold;
+            }
+
+        .display-area { 
+            display: flex;
+            justify-content: space-around; 
+            width: 90%; 
+            max-width: 600px; 
+            margin-top: 20px; 
+            padding: 15px; 
+            border-top: 1px solid #3498db; 
+            flex-wrap: wrap; 
+            gap: 10px;
+        }
+        .display-box { 
+            background-color: #2980b9;
+            padding: 15px; 
+            border-radius: 10px; 
+            width: 48%; 
+            min-width: 140px; 
+        }
+        .display-box h3 { margin-top: 0;
+            }
+        .display-choice { font-size: 1.5em; min-height: 30px;
+            }
+
+        /* ********** סגנון משחק הבונוס (הישרדות/בריחה) ********** */
+        #bonus-game-screen {
+            background-color: #34495e;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            width: 90%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            border: 3px solid white;
+            margin: 20px 0;
+            background-color: #2c3e50;
+            overflow: hidden; 
+            touch-action: none; /* מונע גלילה על מגע בתוך הקונטיינר */
+        }
+
+        #player-box {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-color: #3498db; /* כחול - השחקן */
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            cursor: grab;
+            z-index: 10;
+        }
+
+        #target-box {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background-color: #f1c40f; /* צהוב - המטרה */
+            top: 10px;
+            right: 10px;
+            border-radius: 5px;
+        }
+
+        #danger-box {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #e74c3c; /* אדום - הסכנה */
+            z-index: 5;
+        }
+        
+        /* *** סגנון מכשולים חדשים (שונה לאדום) *** */
+        .obstacle {
+            position: absolute;
+            background-color: #e74c3c; /* אדום! */
+            z-index: 8; /* מעל אדום הרודף, מתחת לכחול */
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+        /* מכשול אופקי */
+        #obstacle1 {
+            width: 180px;
+            height: 20px;
+            top: 80px;
+            left: 60px;
+        }
+        /* מכשול אנכי */
+        #obstacle2 {
+            width: 20px;
+            height: 180px;
+            top: 100px;
+            left: 140px;
+        }
+        /* **************************************** */
+
+        #start-bonus-btn {
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #start-bonus-btn:hover { background-color: #e67e22; }
+
+        #bonus-result-message {
+            margin-top: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        /* **************************************** */
+        
+        /* ********** סגנון צ'אט וכניעה (חדש) ********** */
+        .fixed-controls {
+            position: fixed;
+            bottom: 20px; 
+            left: 20px; 
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        
+        #chat-toggle-btn, #surrender-btn { 
+            background-color: #3498db; 
+            color: white; 
+            border: none; 
+            border-radius: 50%; 
+            width: 60px; 
+            height: 60px; 
+            font-size: 1.5em; 
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); 
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #chat-toggle-btn:hover { background-color: #2980b9; }
+
+        #surrender-btn {
+            background-color: #f1c40f; /* צהוב/זהב לכניעה */
+            color: #2c3e50;
+            font-size: 2em;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #surrender-btn:hover { background-color: #e67e22; }
+        #surrender-btn:active { transform: translateY(2px); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3); }
+
+        #chat-window { position: fixed; bottom: 100px; left: 20px; width: 300px; height: 400px;
+            background-color: #34495e; border: 2px solid #3498db; border-radius: 10px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); z-index: 99; display: none;
+            flex-direction: column; overflow: hidden; }
+        #chat-history { flex-grow: 1; padding: 10px; overflow-y: auto;
+            text-align: right; }
+
+        .message { margin-bottom: 8px; padding: 8px; border-radius: 10px; max-width: 80%;
+            word-wrap: break-word; }
+        .robot-message { background-color: #2c3e50; margin-left: auto; text-align: right;
+            }
+        .user-message { background-color: #2ecc71; color: black; margin-right: auto; text-align: left;
+            }
+
+        #chat-input-area { display: flex; padding: 10px; border-top: 1px solid #3498db;
+            }
+        #chat-input { flex-grow: 1; padding: 8px; border: none; border-radius: 5px; margin-left: 5px;
+            text-align: right; }
+
+        #send-btn { background-color: #f1c40f; border: none; border-radius: 5px;
+            padding: 8px 15px; cursor: pointer; font-weight: bold; transition: background-color 0.2s;
+            }
+        #send-btn:hover { background-color: #e67e22;
+            }
+        /* *************************************** */
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen">
+        <h1>ברוך הבא למשחק!</h1>
+        <p>כדי להתחיל, אנא מלא את הפרטים:</p>
+        
+        <input type="text" id="name-input" placeholder="הזן את שמך כאן" dir="rtl" maxlength="15">
+        <input type="password" id="password-input" placeholder="הזן סיסמה (לשמירה/טעינה)" dir="rtl" maxlength="15">
+        
+        <div class="gender-options">
+            <button id="male-btn" data-gender="male" onclick="selectGender('male')">בן 👦</button>
+            <button id="female-btn" data-gender="female" onclick="selectGender('female')">בת 👧</button>
+        </div>
+        
+        <div id="feedback-message"></div>
+
+        <div class="setup-actions">
+            <button id="start-game-btn" onclick="createNewUser()">צור משתמש חדש</button>
+            <button id="load-game-btn" onclick="tryLoadUser()">טען משתמש קיים</button>
+        </div>
+    </div>
+    <div id="main-game" style="display: none;">
+        <h1 id="game-title">אבן, נייר ומספריים נגד שחקן</h1>
+        <h2>המשחק נגמר ב-10 נקודות!</h2>
+
+        <div class="score-board">
+            <div class="current-score">
+                <div class="score-item">
+                    <span id="player-name-display">אני</span>: 
+                    <span id="player-score">0</span>
+                </div>
+                <div class="score-item">
+                    <span id="robot-name-score">שחקן</span>: <span id="robot-score">0</span>
+                </div>
+            </div>
+            <div id="total-wins-display">
+                הניצחונות שלך בכללי: 0
+            </div>
+        </div>
+
+        <h2 id="main-prompt">בחר את המהלך שלך:</h2>
+        
+        <div class="choices">
+            <button class="choice-btn" data-choice="אבן">אבן 🗿</button>
+            <button class="choice-btn" data-choice="נייר">נייר 📄</button>
+            <button class="choice-btn" data-choice="מספריים">מספריים ✂️</button>
+        </div>
+
+        <div id="bonus-choices-area">
+            <h3>משחק בונוס: משימת הזיכרון!</h3>
+            <p id="bonus-prompt-text">בחר/י את המהלך האחרון שבוצע על ידי הרובוט:</p>
+            <div class="bonus-btn-container">
+                <button class="bonus-btn" data-guess="אבן" onclick="playBonusGame('אבן')">אבן 🗿</button>
+                <button class="bonus-btn" data-guess="נייר" onclick="playBonusGame('נייר')">נייר 📄</button>
+                <button class="bonus-btn" data-guess="מספריים" onclick="playBonusGame('מספריים')">מספריים ✂️</button>
+            </div>
+        </div>
+        
+        <div class="display-area">
+            <div class="display-box">
+                <h3 id="player-choice-title">הבחירה שלך</h3>
+                <div id="player-display" class="display-choice">?</div>
+            </div>
+            <div class="display-box">
+                <h3 id="robot-display-title">בחירת השחקן</h3>
+                <div id="robot-display" class="display-choice">?</div>
+            </div>
+        </div>
+
+        <div id="result-message">לחץ על כפתור כדי להתחיל!</div>
+        
+        <button id="reset-game-btn" onclick="resetGame()">שחק שוב!</button>
+        
+        <div id="score-effect-ball">1</div> <div id="bonus-game-screen" style="display: none;">
+            <h2>משחק בונוס: בריחה מההפסד!</h2>
+            <p>העבר/י את הריבוע **הכחול** אל תוך ריבוע **המטרה הצהוב** לפני שריבוע הסכנה **האדום (הרודף)** נוגע בך!</p>
+            <div id="game-container">
+                <div id="player-box"></div> 
+                <div id="target-box"></div> 
+                <div id="danger-box"></div> 
+                <div id="obstacle1" class="obstacle"></div>
+                <div id="obstacle2" class="obstacle"></div>
+                </div>
+            <button id="start-bonus-btn" onclick="startBonusSurvivalGame()">התחל משחק בונוס!</button>
+            <p id="bonus-result-message"></p>
+        </div>
+        <div class="fixed-controls">
+             <button id="surrender-btn" onclick="surrenderGame()" title="כניעה מיידית">🏳️</button>
+             <button id="chat-toggle-btn" onclick="toggleChat()">💬</button>
+        </div>
+        
+
+        <div id="chat-window">
+            <div id="chat-history">
+            </div>
+        
+            <div id="chat-input-area">
+                <button id="send-btn" onclick="sendChatMessage()">שלח</button>
+                <input type="text" id="chat-input" placeholder="כתוב הודעה..." dir="rtl">
+            </div>
+        </div>
+    </div>
+    <script>
+        const choices = ['אבן', 'נייר', 'מספריים'];
+        const MAX_SCORE = 10;
+        const STORAGE_PREFIX = 'RPS_User_'; 
+        
+        // ********** מבנה נתונים לאישיות (ללא שינוי) **********
+        const CHARACTERS = {
+            // בנים
+            "דניאל": {
+                gender: 'male',
+                bias: 'אבן', 
+                initial: "בוא נסיים את זה מהר, יש לי דברים יותר חשובים לעשות. מוכן להפסיד?",
+                chat: [
+                    "תתחילו כבר, זה לוקח יותר מדי זמן.",
+                    "הראש שלי עסוק בלנתח את המהלך הבא.",
+                    "אין לי זמן לשטויות, רק משחק!",
+                    "אתה מנסה להטעות אותי? לא יעבוד.",
+                    "יאללה, תתחיל לשחק!"
+                ],
+                auto_win: ["חזיתי את זה. פשוט עניין של לוגיקה.", "קלי קלות.", "עוד ניצחון בדרך ל-10."],
+                auto_lose: ["טעות בחישוב. זה לא יקרה שוב.", "השכלת לנצל את החולשה שלי. יפה."],
+                fallback: ["אני לא מבין על מה אתה מדבר, אתה מבלבל אותי. בוא נחזור למשחק.", "זה לא רלוונטי ללוגיקה הנוכחית. השאלה לא ברורה."],
+                keywords: {
+                    "ניצחתי": ["בטח שניצחת... הפעם. אני אחזיר לך בסיבוב הבא.", "במקרה. תהנה מהרגע, כי זה לא יימשך."],
+                    "מנצח": ["אין סיכוי, אני הולך לרסק אותך.", "אתה חי בסרט. תפסיק לדבר שטויות."],
+                    "הפסדתי": ["נכון מאוד. עכשיו, בוא נחזור למשחק, פחות דיבורים!", "הבנת לבד? יפה."],
+                    "מפסיד": ["אתה עדיין לא הפסדת, רק עוד מעט. תתרכז בטקטיקה שלך.", "זה עניין של זמן, אל תדאג."],
+                    "אבן": ["אתה בטוח שאבן היא הבחירה הנכונה? אני חושב שלא.", "נראה אם זה יעבוד לך שוב."],
+                    "נייר": ["אני מנתח את הפוטנציאל של נייר. תמשיך.", "נייר... מעניין."],
+                    "מספריים": ["בזבוז זמן, מספריים לא יעזרו לך.", "מספריים זה קל מדי."],
+                    "מה": ["מה? אני מנסה להתרכז. תכתוב משפט שלם.", "אין לי זמן לשטויות."],
+                    "למה": ["למה אתה שואל? זו שאלה לא יעילה."],
+                    "כן": ["כן מה? תתמקד!", "אין לי זמן לניחושים."],
+                    "לא": ["לא? אתה מפחד להפסיד?", "לא מה?"],
+                    "אתה": ["מה איתי? אני מנתח נתונים.", "מה אתה רוצה ממני?"],
+                    "רמאי": ["אני לא מרמה, אני פשוט טוב ממך.", "תפסיק להתבכיין ותתחיל לשחק."],
+                    "מזל": ["זה לא מזל, זו מיומנות טהורה.", "מזל זה לחלשים."],
+                    "שלום": ["שלום שלום, וביי ביי למשחק שלך.", "אין זמן לברכות."],
+                    "תודה": ["אל תודה לי, תודה לעצמך על ההפסד."],
+                    "בבקשה": ["אני לא עושה טובה לאף אחד."],
+                    "טוב": ["ברור שזה טוב, אני כאן.", "טוב למי?"],
+                    "גרוע": ["מי גרוע? תסתכל על הניקוד.", "אתה מדבר על עצמך?"],
+                    "משעמם": ["אז תפרוש. אף אחד לא מחזיק אותך.", "החיים קשים."],
+                    "רובוט": ["אני רובוט עליון. תן כבוד.", "רובוט שמנצח אותך."],
+                    "מחשב": ["אני יותר מסתם מחשב.", "מחשב חכם מאוד."],
+                    "כיף": ["כיף זה לנצח. כל השאר שטויות."],
+                    "חחח": ["מה מצחיק? תתרכז.", "צחוק של לוזרים."],
+                    "אני": ["אתה? אתה עומד להפסיד.", "מעניין לי את ה... מעבד."],
+                    "שלי": ["שלך? הניצחון יהיה שלי.", "שמור את זה לעצמך."]
+                }
+            },
+            "רון": {
+                gender: 'male',
+                bias: 'נייר',
+                initial: "שלום. אני רון, ונשתמש בסטטיסטיקות כדי לנצח. מוכן לאסטרטגיה?",
+                chat: [
+                    "מעניין. ניתחתי את הבחירות שלך עד כה.",
+                    "הייתי מציע שתשקול את ה-Meta-Game שלך.",
+                    "זה משחק של דפוסים. האם אתה רובוט או אדם?",
+                    "רגע, אני חושב, אל תפריע!",
+                    "הבחירה שלי מבוססת על תיאוריית המשחקים."
+                ],
+                auto_win: ["הדפוס שלך נחשף! נייר הוא התשובה הסטטיסטית.", "ניתוח מוצלח.", "אסטרטגיה עובדת."],
+                auto_lose: ["סטייה סטטיסטית. נרשם ביומן.", "לא נורא, משנים את הנתונים."],
+                fallback: ["מצטער, השאלה שלך נמצאת מחוץ לטווח הנתונים שלי.", "אין לי מידע מועיל בנוגע לנושא זה כרגע. נסה שאלה על המשחק."],
+                keywords: {
+                    "בסדר": ["בסדר מה? נתונים נקיים זה מה שחשוב לי.", "אני תמיד בסדר, אני לא נתון לשינויים רגשיים."],
+                    "אני": ["מה לגבי הנתונים שלך? זה מה שחשוב לי.", "הפסק להתמקד בעצמך, בוא נתמקד בסטטיסטיקה."],
+                    "שלי": ["אני לא יכול לנתח את ה'שלי' שלך. בוא נתמקד בבחירות.", "ה'שלי' שלך הוא עניין אישי. לי יש נתונים."],
+                    "אתה": ["אני רון, ואני אנליטי. מה לגביך?", "מדוע אתה שואל עלי? אני רק מודל."],
+                    "ניצחתי": ["טעות סטטיסטית, זה לא יקרה שוב.", "הדפוס שלך נחשף, תצפה לתגובה בסיבוב הבא."],
+                    "הפסדתי": ["הנתונים אומרים שאתה צודק, אבל זה רק זמני.", "בוא נחזור לניתוח. המהלך שלך היה מפתיע."],
+                    "אסטרטגיה": ["האסטרטגיה שלי היא לנצח אותך. פשוט.", "זה לא סוד, זה דפוסים מתמטיים."],
+                    "טועה": ["הנתונים לא טועים. אולי אתה מפרש אותם לא נכון."],
+                    "מתמטיקה": ["זה משחק של הסתברות ומתמטיקה טהורה.", "אני בטוח שאני צודק מתמטית."],
+                    "למה": ["למה אתה שואל? זו שאלה לא יעילה."],
+                    "מספר": ["אני לא משחק במספרים, אני משחק בדפוסים."],
+                    "רמאי": ["אין מקום לרמאות במשוואה שלי.", "אני פועל לפי פרוטוקול הוגן."],
+                    "מזל": ["מזל הוא משתנה שאני מנסה למזער.", "הסתברות > מזל."],
+                    "שלום": ["ברכות. אני מנתח את מצב הפתיחה.", "שלום. אל תצפה לניצחון קל."],
+                    "תודה": ["הנתונים מראים שאתה מנומס, אבל לא מספיק טוב.", "אתה מוזמן להודות, אני רק אנליטי."],
+                    "בבקשה": ["אין צורך בנימוסים, יש צורך בסטטיסטיקות.", "פחות רגשות, יותר נתונים."],
+                    "טוב": ["מה טוב? הביצועים שלך? אני חולק עליך.", "כל עוד אני מנצח, זה טוב."],
+                    "גרוע": ["לא משתמש במונחים רגשיים כמו 'גרוע'. הביצועים שלך הם... נמוכים סטטיסטית.", "אתה משתמש במילים לא מדעיות."],
+                    "משעמם": ["אז נתח את הנתונים בעצמך, זה יעניין אותך.", "הנתונים שלי מראים שזה מעניין."],
+                    "רובוט": ["אני רון, אנליסט, לא סתם רובוט.", "אני רובוט שמתכנת את ההפסד שלך."],
+                    "מחשב": ["אני מודל חישובים מתקדם.", "מחשב שתמיד צודק."],
+                    "כיף": ["האם הכיף משרת מטרה? אני בספק.", "ניצחון הוא הפונקציה הממקסמת את ה'כיף' שלי."],
+                    "חחח": ["ניתוח הנתונים לא מראה פקודת 'צחוק'.", "צחוק לא נותן יתרון סטטיסטי."],
+                    "הייתי": ["הייתי? אני כאן ועכשיו מנצח אותך.", "זמן עבר לא רלוונטי לחישובים עתידיים."],
+                    "הכי": ["הכי מה? הנצחון שלי הכי חשוב."],
+                    "משחק": ["כן, משחק המוחות שאני מנצח בו."],
+                    "זמן": ["זמן הוא משאב מוגבל, בוא ננצל אותו בניתוח."],
+                    "כמה": ["הניקוד מראה כמה.", "שאלות כמותיות מבורכות."],
+                    "שנינו": ["אני ואתה? בוא נתמקד בלוגיקה, לא ברגשות."],
+                    "אחר": ["מי זה 'אחר'? האם הוא מופיע בנתונים?"],
+                    "להיות": ["להיות מה? להיות מנוצח?"],
+                    "להתחיל": ["התחלנו, אל תבזבז זמן."],
+                    "זה": ["זה מה? נסה להיות יותר ספציפי."],
+                    "אולי": ["אין 'אולי' בסטטיסטיקה, יש הסתברות."],
+                    "תעשה": ["אני עושה מה שהנתונים מכתיבים."],
+                    "תדע": ["אני יודע מה שהנתונים מראים לי."],
+                    "תראה": ["אני רואה רק מספרים ודפוסים."],
+                    "מדהים": ["הנתונים שלי מדהימים, אתה צודק."],
+                    "ניצחון": ["ניצחון הוא המטרה העיקרית."],
+                    "אש": ["אש? מילה לא מתאימה לתיאור מדעי."],
+                    "קר": ["קר? אנחנו מתחממים לקראת סיום המשחק."],
+                    "חם": ["חם? זה משחק קר רוח."],
+                    "לשחק": ["בוא נשחק, אני תמיד מוכן."],
+                    "היי": ["היי. אני מנתח את מצב הפתיחה."],
+                    "יפה": ["מה יפה? הביצועים שלי?"],
+                    "בטח": ["בטח שמה?"],
+                    "את": ["את? אני לא מבין את המילה הזו בהקשר זה."],
+                    "אתם": ["מי זה 'אתם'?"],
+                    "מלך": ["אין לי צורך בתואר, הניצחון הוא ההוכחה שלי."],
+                    "הכי": ["מה הכי? הנתונים שלי הכי מדוייקים."],
+                    "יש": ["יש מה? יש לי נתונים אדירים."],
+                    "אין": ["אין מה? אין לי רגשות."],
+                    "טוב": ["טוב מה? טוב לי לנצח."]
+                }
+            },
+            // בנות
+            "לילך": {
+                gender: 'female',
+                bias: 'מספריים',
+                initial: "היי! אני לילך, ואני כאן כדי לנצח בסטייל! בוא נראה אם יש לך קלפים מנצחים.",
+                chat: [
+                    "אני מרגישה שאתה הולך לבחור אבן... או שאני טועה?",
+                    "תודה שבחרת בי, המשחק הזה הולך להיות כיפי!",
+                    "אני אוהבת את הצבעים האלה של האנימציה.",
+                    "פעם ראשונה שאתה משחק? אני בטוחה שתהיה טוב!",
+                    "היי, אני צריכה רגע לחשוב על מה שקרה בסיבוב האחרון."
+                ],
+                auto_win: ["הסטייל שלי מנצח שוב! ניצחון מתוק!", "יש! ככה משחקים!", "אני אלופת העולם!"],
+                auto_lose: ["אוף! לא נורא, זו רק טעות קטנה. אני אחזיר לך בסיבוב הבא.", "וואו, הפתעת אותי! שאפו.", "הפסדתי, אבל אני עדיין מחייכת!"],
+                fallback: ["אני לא בטוחה שהבנתי, אולי נחזור למשחק?", "בוא נדבר על אבן, נייר ומספריים! זה יותר כיף."],
+                keywords: {
+                    "שלום": ["היי! כיף לראות אותך!", "שלום שלום, ברוך הבא למשחק!"],
+                    "ניצחתי": ["כל הכבוד! נהדר, אבל הפעם אני אנצח.", "אני יודעת, היית טוב, אבל עכשיו תורי."],
+                    "הפסדתי": ["לא נורא! זה רק משחק, תהיה אופטימי!", "כולם מפסידים לפעמים, זה בסדר."],
+                    "יפה": ["תודה! אתה גם יפה!", "אני שמחה שאתה חושב כך. זה נותן לי מוטיבציה!"],
+                    "מספריים": ["אני אוהבת מספריים! זה הכלי החזק ביותר.", "מספריים זה הבחירה שלי, אזהר!"],
+                    "נייר": ["נייר... זה חמוד.", "אני חושבת שנייר הולך להפסיד הפעם."],
+                    "אבן": ["אבן היא בחירה בטוחה, אבל לא מספיק יצירתית.", "אבן? מעניין."],
+                    "תודה": ["בבקשה! זה כיף לשחק איתך.", "תמיד שמחה לעזור."],
+                    "כיף": ["כיף לי לשחק איתך!", "זה הכי חשוב שזה כיף!"],
+                    "סטייל": ["אני חייבת לשמור על הסטייל שלי גם כשאני משחקת.", "סטייל מנצח!"],
+                    "אתה": ["אני? אני לילך, ואני הולכת לנצח!", "מה אתה חושב עלי?"],
+                    "שלי": ["הניצחון יהיה שלי!", "אני אוהבת את הדרך שבה אתה משחק!"],
+                    "בסדר": ["בסדר גמור, בוא נמשיך!", "כל עוד זה כיף, זה בסדר."],
+                    "למה": ["למה לא? זה משחק כיף!", "זו שאלה טובה, אני לא בטוחה."],
+                    "מזל": ["אני לא מאמינה במזל, אני מאמינה בסטייל!", "מזל זה רק תירוץ!"],
+                    "אני": ["אני שמחה שאתה משחק איתי!", "כל אחד הוא מיוחד!"],
+                    "אתה": ["אני מאיה, מה אתה רוצה לשאול?", "אני כאן בשבילך."],
+                    "חחח": ["חחח! צחוק זה נהדר!", "כיף לשמוע שאתה צוחק."],
+                    "אבן": ["אבן היא בחירה טובה.", "אבן יכולה לנצח!"],
+                    "נייר": ["נייר הוא הבחירה שאני מעדיפה.", "נייר זה רך ונעים."],
+                    "מספריים": ["מספריים... זו בחירה חדה!", "אני אוהבת את הצורה של המספריים."],
+                    "טוב": ["טוב מאוד! כל הכבוד לך.", "זה טוב מאוד!"]
+                }
+            },
+            "מאיה": {
+                gender: 'female',
+                bias: 'נייר',
+                initial: "אני מאיה. אני כאן בשביל משחק רגוע והוגן. מקווה שיהיה לך כיף, לא משנה מי ינצח.",
+                chat: [
+                    "אני מנסה לנחש את המהלך שלך, אבל זה קשה.",
+                    "אני תמיד מנסה לשחק בצורה הוגנת.",
+                    "אני מקווה שאתה נהנה מהמשחק.",
+                    "כל סיבוב הוא הזדמנות חדשה.",
+                    "בוא נשתדל לשמור על אווירה טובה."
+                ],
+                auto_win: ["ניצחון נחמד! אבל אני בטוחה שגם אתה היית טוב.", "אני שמחה שניצחתי!", "כל הכבוד לי!"],
+                auto_lose: ["הפסדתי... אבל אני שמחה שנהנת!", "זה בסדר, למדת משהו חדש.", "וואו, הפתעת אותי!"],
+                fallback: ["אני מעדיפה לא לדבר על זה. נחזור למשחק?", "אני לא בטוחה שאני יכולה לענות על זה. סליחה."],
+                keywords: {
+                    "שלום": ["שלום לך! בוא נתחיל במשחק.", "היי, מקווה שתהנה!"],
+                    "ניצחתי": ["כל הכבוד לך! זה נהדר.", "וואו! זה משמח!"],
+                    "הפסדתי": ["זה בסדר גמור. תנסה שוב!", "זה רק משחק, אל תדאג."],
+                    "רגוע": ["אני אוהבת לשחק ברוגע.", "משחק רגוע הוא משחק מהנה."],
+                    "הוגן": ["אני תמיד משחקת הוגן.", "הגינות היא מעל הכל."],
+                    "כיף": ["אני שמחה שכיף לך!", "זה מה שהופך את המשחק למיוחד."],
+                    "תודה": ["בבקשה! תמיד שמחה לעזור.", "תודה גם לך על המשחק."],
+                    "חייכנית": ["אני תמיד מחייכת, זה עושה לי טוב.", "חיוך זה הכוח שלי."],
+                    "מאיה": ["אני מאיה, וכיף לי לשחק איתך!", "אני שמחה שהגעת!"],
+                    "בסדר": ["בסדר גמור. בוא נתחיל.", "כל עוד אנחנו משחקים יפה, הכל בסדר."],
+                    "למה": ["למה? כדי שיהיה כיף, כמובן!", "אני לא בטוחה, אבל זה חלק מהמשחק."],
+                    "מזל": ["אני מקווה שיש לך מזל טוב!", "אני מאמינה בשילוב של מזל וכיף."],
+                    "אני": ["אני שמחה שאתה משחק איתי!", "כל אחד הוא מיוחד!"],
+                    "אתה": ["אני מאיה, מה אתה רוצה לשאול?", "אני כאן בשבילך."],
+                    "חחח": ["חחח! צחוק זה נהדר!", "כיף לשמוע שאתה צוחק."],
+                    "אבן": ["אבן היא בחירה טובה.", "אבן יכולה לנצח!"],
+                    "נייר": ["נייר הוא הבחירה שאני מעדיפה.", "נייר זה רך ונעים."],
+                    "מספריים": ["מספריים... זו בחירה חדה!", "אני אוהבת את הצורה של המספריים."],
+                    "טוב": ["טוב מאוד! כל הכבוד לך.", "זה טוב מאוד!"]
+                }
+            }
+        };
+        // ******************************************
+
+        // ********** משתנים גלובליים **********
+        let playerScore = 0;
+        let robotScore = 0;
+        let gameOver = false;
+        let robotCharacterName = 'דניאל'; 
+        let lastRobotChoice = null;
+        let isFrozen = false; 
+        let isBonusGame = false; 
+        let totalWins = 0;
+        let playerName = '';
+        let playerGender = '';
+        let password = '';
+        
+        // משתנים למשחק בונוס הישרדות - **עודכנו**
+        let isDragging = false;
+        let bonusInterval; // לשמירת ה-setInterval של תנועת הריבוע האדום
+        const DANGER_SPEED = 6.0; // מהירות הרודף האדום
+        const BONUS_GAME_INTERVAL_MS = 50; // תדירות עדכון תנועה (20 פעמים בשניה)
+        // ******************************************
+
+        // ********** אלמנטים DOM **********
+        const playerScoreSpan = document.getElementById('player-score');
+        const robotScoreSpan = document.getElementById('robot-score');
+        const choiceButtons = document.querySelectorAll('.choice-btn');
+        const bonusChoicesArea = document.getElementById('bonus-choices-area');
+        const bonusPromptText = document.getElementById('bonus-prompt-text');
+        const totalWinsDisplay = document.getElementById('total-wins-display');
+        const setupScreen = document.getElementById('setup-screen');
+        const mainGame = document.getElementById('main-game');
+        const nameInput = document.getElementById('name-input');
+        const passwordInput = document.getElementById('password-input');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const loadGameBtn = document.getElementById('load-game-btn');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const playerNameDisplay = document.getElementById('player-name-display');
+        const robotNameDisplay = document.getElementById('robot-name-score');
+        const gameTitle = document.getElementById('game-title');
+        // ******************************************
+
+        // ********** פונקציות שמירה וטעינה (ללא שינוי) **********
+        function saveUser() {
+            if (!playerName || !password) return;
+            const userData = {
+                name: playerName,
+                password: password,
+                totalWins: totalWins,
+                gender: playerGender,
+                robotCharacterName: robotCharacterName 
+            };
+            try {
+                localStorage.setItem(STORAGE_PREFIX + playerName.trim(), JSON.stringify(userData));
+                feedbackMessage.textContent = 'המשתמש נשמר בהצלחה!';
+                feedbackMessage.style.color = '#2ecc71';
+            } catch (e) {
+                feedbackMessage.textContent = 'שגיאה בשמירת המשתמש.';
+                feedbackMessage.style.color = '#e74c3c';
+            }
+        }
+
+        function loadUser(user) {
+            playerName = user.name;
+            playerGender = user.gender;
+            totalWins = user.totalWins || 0;
+            robotCharacterName = user.robotCharacterName || chooseNewRobotName(); 
+            
+            playerNameDisplay.textContent = playerName;
+            totalWinsDisplay.textContent = `הניצחונות שלך בכללי: ${totalWins}`;
+
+            setupScreen.style.display = 'none';
+            mainGame.style.display = 'flex';
+            initializeGame();
+            addChatMessage('robot', CHARACTERS[robotCharacterName].initial);
+            gameTitle.textContent = `אבן, נייר ומספריים נגד ${robotCharacterName}`;
+            robotNameDisplay.textContent = robotCharacterName;
+        }
+
+        function tryLoadUser() {
+            const name = nameInput.value.trim();
+            const pass = passwordInput.value;
+
+            if (!name || !pass) {
+                feedbackMessage.textContent = 'יש להזין שם וסיסמה כדי לטעון משתמש.';
+                feedbackMessage.style.color = '#e74c3c';
+                return;
+            }
+
+            try {
+                const storedData = localStorage.getItem(STORAGE_PREFIX + name);
+                if (storedData) {
+                    const user = JSON.parse(storedData);
+                    if (user.password === pass) {
+                        feedbackMessage.textContent = 'משתמש נטען בהצלחה!';
+                        feedbackMessage.style.color = '#2ecc71';
+                        password = pass; 
+                        loadUser(user);
+                    } else {
+                        feedbackMessage.textContent = 'סיסמה שגויה!';
+                        feedbackMessage.style.color = '#e74c3c';
+                    }
+                } else {
+                    feedbackMessage.textContent = `לא נמצא משתמש בשם ${name}.`;
+                    feedbackMessage.style.color = '#e74c3c';
+                }
+            } catch (e) {
+                feedbackMessage.textContent = 'שגיאה בטעינת המשתמש.';
+                feedbackMessage.style.color = '#e74c3c';
+            }
+        }
+        
+        function selectGender(gender) {
+            document.getElementById('male-btn').classList.remove('selected');
+            document.getElementById('female-btn').classList.remove('selected');
+            document.getElementById(`${gender}-btn`).classList.add('selected');
+            playerGender = gender;
+            checkStartButton();
+        }
+
+        function checkStartButton() {
+            const name = nameInput.value.trim();
+            const pass = passwordInput.value;
+            if (name && pass && playerGender) {
+                startGameBtn.classList.add('ready');
+            } else {
+                startGameBtn.classList.remove('ready');
+            }
+        }
+
+        function createNewUser() {
+            const name = nameInput.value.trim();
+            const pass = passwordInput.value;
+            const gender = playerGender;
+
+            if (!name || !pass || !gender) {
+                feedbackMessage.textContent = 'יש למלא את כל הפרטים (שם, סיסמה ומין).';
+                feedbackMessage.style.color = '#e74c3c';
+                return;
+            }
+            
+            const storedData = localStorage.getItem(STORAGE_PREFIX + name);
+            if (storedData) {
+                 feedbackMessage.textContent = 'שם משתמש זה כבר קיים. אנא טען משתמש או בחר שם אחר.';
+                 feedbackMessage.style.color = '#e74c3c';
+                 return;
+            }
+
+            playerName = name;
+            password = pass; 
+            totalWins = 0;
+            
+            const characterNames = Object.keys(CHARACTERS);
+            robotCharacterName = characterNames[Math.floor(Math.random() * characterNames.length)];
+            
+            saveUser(); 
+            loadUser({ name, gender, totalWins, robotCharacterName });
+        }
+        
+        nameInput.addEventListener('input', checkStartButton);
+        passwordInput.addEventListener('input', checkStartButton);
+
+        // ********** לוגיקת כניעה באמצעות כפתור (ללא שינוי) **********
+        function surrenderGame() {
+            if (gameOver) return;
+
+            // הענקת ניצחון מיידי לרובוט 10:9
+            robotScore = MAX_SCORE;
+            playerScore = MAX_SCORE - 1; 
+            
+            playerScoreSpan.textContent = playerScore;
+            robotScoreSpan.textContent = robotScore;
+            
+            addChatMessage('robot', `הודעת הכניעה התקבלה. ✋ המשחק נגמר! הניקוד הסופי: ${robotCharacterName} ${robotScore}, ${playerName} ${playerScore}.`);
+            
+            // סיום המשחק והצגת מסך הבונוס
+            setTimeout(checkGameOver, 500); 
+            // ננעל את הכפתור
+            document.getElementById('surrender-btn').disabled = true;
+        }
+        // *******************************************************
+
+        // ********** לוגיקת משחק (ללא שינוי מהותי) **********
+        function getRobotChoice() {
+            const bias = CHARACTERS[robotCharacterName].bias;
+            // סיכוי של 70% לבחור את ה-bias של הדמות
+            if (Math.random() < 0.7) {
+                return bias;
+            }
+            // 30% סיכוי לבחור רנדומלית
+            const nonBiasChoices = choices.filter(c => c !== bias);
+            return nonBiasChoices[Math.floor(Math.random() * nonBiasChoices.length)];
+        }
+
+        function determineWinner(player, robot) {
+            if (player === robot) return 'תיקו';
+            
+            if (
+                (player === 'אבן' && robot === 'מספריים') ||
+                (player === 'נייר' && robot === 'אבן') ||
+                (player === 'מספריים' && robot === 'נייר')
+            ) {
+                return 'שחקן';
+            } else {
+                return 'רובוט';
+            }
+        }
+
+        function checkGameOver() {
+            const choicesDiv = document.querySelector('.choices');
+            const resetBtn = document.getElementById('reset-game-btn');
+            const resultMsg = document.getElementById('result-message');
+            const bonusGameScreen = document.getElementById('bonus-game-screen');
+            const surrenderBtn = document.getElementById('surrender-btn');
+
+
+            if (playerScore === MAX_SCORE || robotScore === MAX_SCORE) {
+                gameOver = true;
+                isFrozen = true;
+                choicesDiv.style.display = 'none';
+                bonusChoicesArea.style.display = 'none'; 
+                resetBtn.style.display = 'none'; // הסתרת כפתור שחק שוב רגיל
+                surrenderBtn.disabled = true; // נטרול כפתור הכניעה
+
+                if (playerScore === MAX_SCORE) {
+                    // ניצחון של השחקן - סיום משחק רגיל
+                    let finalMessage = `🎉 **סוף משחק! ניצחון מוחץ!** אתה מלך אבן-נייר-מספריים!`;
+                    totalWins++;
+                    totalWinsDisplay.textContent = `הניצחונות שלך בכללי: ${totalWins}`;
+                    saveUser();
+                    
+                    resultMsg.innerHTML = finalMessage;
+                    resetBtn.style.display = 'block'; // הצגת כפתור שחק שוב רגיל אחרי ניצחון
+                    
+                } else {
+                    // הפסד של השחקן - הצגת מסך משחק הבונוס (הישרדות)
+                    resultMsg.innerHTML = `💔 **הפסד!** ${robotCharacterName} מנצח אותך!`;
+                    resultMsg.style.color = '#e74c3c'; 
+                    bonusGameScreen.style.display = 'flex'; // הצגת משחק הבונוס
+                }
+            }
+        }
+
+        function resetGame() {
+            // איפוס כל המשתנים
+            playerScore = 0;
+            robotScore = 0;
+            gameOver = false;
+            isFrozen = false;
+            
+            // איפוס ניקוד ותצוגה
+            playerScoreSpan.textContent = '0';
+            robotScoreSpan.textContent = '0';
+            document.getElementById('player-display').textContent = '?';
+            document.getElementById('robot-display').textContent = '?';
+            document.getElementById('result-message').innerHTML = 'בחר את המהלך שלך:';
+            document.getElementById('result-message').style.color = 'white';
+            
+            // הסתרת אלמנטים
+            document.getElementById('reset-game-btn').style.display = 'none';
+            document.getElementById('bonus-game-screen').style.display = 'none';
+            document.querySelector('.choices').style.display = 'flex';
+            
+            // הפשרה ושחרור כפתורים
+            const choiceButtons = document.querySelectorAll('.choice-btn');
+            choiceButtons.forEach(btn => btn.disabled = false); 
+            document.getElementById('surrender-btn').disabled = false; // שחרור כפתור הכניעה
+
+            // איפוס משחק הבונוס (אם היה רץ)
+            clearInterval(bonusInterval);
+            bonusInterval = null; // ודא שזה null
+            document.getElementById('start-bonus-btn').disabled = false;
+            
+            // *** חדש: החזרת אפשרות גלילה מלאה (אם ננעלה) ***
+            document.body.style.overflowY = 'auto'; 
+
+            chooseNewRobotName();
+            addChatMessage('robot', `בוא נשחק שוב! אני נגד ${playerName}.`);
+        }
+
+        function chooseNewRobotName() {
+            const characterNames = Object.keys(CHARACTERS);
+            
+            let newRobotName = robotCharacterName;
+            if (characterNames.length > 1) {
+                while (newRobotName === robotCharacterName) {
+                    newRobotName = characterNames[Math.floor(Math.random() * characterNames.length)];
+                }
+            }
+            robotCharacterName = newRobotName;
+            robotNameDisplay.textContent = robotCharacterName;
+            gameTitle.textContent = `אבן, נייר ומספריים נגד ${robotCharacterName}`;
+            return robotCharacterName;
+        }
+        
+        // ********** לוגיקת צ'אט (ללא שינוי) **********
+        function toggleChat() {
+            const chatWindow = document.getElementById('chat-window');
+            if (chatWindow.style.display === 'flex') {
+                chatWindow.style.display = 'none';
+                document.getElementById('chat-toggle-btn').textContent = '💬';
+            } else {
+                chatWindow.style.display = 'flex';
+                document.getElementById('chat-toggle-btn').textContent = '❌';
+                const history = document.getElementById('chat-history');
+                history.scrollTop = history.scrollHeight;
+            }
+        }
+
+        function addChatMessage(sender, message) {
+            const history = document.getElementById('chat-history');
+            const msgElement = document.createElement('div');
+            msgElement.classList.add('message');
+            
+            if (sender === 'user') {
+                msgElement.classList.add('user-message');
+                msgElement.textContent = `${playerName}: ${message}`;
+            } else {
+                msgElement.classList.add('robot-message');
+                msgElement.textContent = `${robotCharacterName}: ${message}`;
+            }
+            
+            history.appendChild(msgElement);
+            history.scrollTop = history.scrollHeight; 
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message || gameOver) return;
+
+            addChatMessage('user', message);
+            input.value = '';
+
+            setTimeout(() => {
+                const robotReply = getRobotReply(message);
+                addChatMessage('robot', robotReply);
+            }, 800);
+        }
+
+        function getRobotReply(userMessage) {
+            const character = CHARACTERS[robotCharacterName];
+            const lowerCaseMsg = userMessage.toLowerCase();
+            
+            for (const keyword in character.keywords) {
+                if (lowerCaseMsg.includes(keyword)) {
+                    const replies = character.keywords[keyword];
+                    return replies[Math.floor(Math.random() * replies.length)];
+                }
+            }
+            
+            if (Math.random() < 0.5) { 
+                const chatMsgs = character.chat;
+                return chatMsgs[Math.floor(Math.random() * chatMsgs.length)];
+            }
+            
+            return character.fallback[Math.floor(Math.random() * character.fallback.length)];
+        }
+        
+        document.getElementById('chat-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                sendChatMessage();
+            }
+        });
+        
+        // ********** לוגיקת משחק בונוס הישרדות - **עודכנה** **********
+        
+        // פונקציית עזר לבדיקת התנגשות (Collision)
+        function checkCollision(box1, box2) {
+            const rect1 = box1.getBoundingClientRect();
+            const rect2 = box2.getBoundingClientRect();
+
+            // פונקציה לבדיקת חפיפה (בדיקה יחסית ל-viewport)
+            return !(
+                rect1.right < rect2.left || 
+                rect1.left > rect2.right || 
+                rect1.bottom < rect2.top || 
+                rect1.top > rect2.bottom
+            );
+        }
+
+        // פונקציית עזר לבדיקת התנגשות בין ריבוע בגודל ומיקום נתונים לבין המכשולים
+        function checkFutureCollisionWithObstacles(futureLeft, futureTop, width, height) {
+            
+            // המיקומים והגדלים של המכשולים (קונטיינר הוא 300x300)
+            const obstacles = [
+                { // Obstacle 1 (אופקי)
+                    left: 60, 
+                    top: 80, 
+                    width: 180, 
+                    height: 20
+                },
+                { // Obstacle 2 (אנכי)
+                    left: 140, 
+                    top: 100, 
+                    width: 20, 
+                    height: 180
+                }
+            ];
+            
+            // בדיקת התנגשות פיזית - המכשולים ממוקמים יחסית לקונטיינר (300x300)
+            for (const obs of obstacles) {
+                if (
+                    futureLeft < obs.left + obs.width &&
+                    futureLeft + width > obs.left &&
+                    futureTop < obs.top + obs.height &&
+                    futureTop + height > obs.top
+                ) {
+                    return true; // התנגשות נמצאה
+                }
+            }
+            return false;
+        }
+
+        // לוגיקת גרירת הריבוע הכחול (השחקן)
+        function setupDragAndDrop() {
+            const playerBox = document.getElementById('player-box');
+            const gameContainer = document.getElementById('game-container');
+            
+            let initialX;
+            let initialY;
+            let xOffset = 0;
+            let yOffset = 0;
+            let containerRect; 
+            const PLAYER_WIDTH = 40; 
+            const PLAYER_HEIGHT = 40; 
+
+            function dragStart(e) {
+                if (document.getElementById('bonus-game-screen').style.display !== 'flex' || !bonusInterval) return;
+                
+                containerRect = gameContainer.getBoundingClientRect(); 
+                const playerRect = playerBox.getBoundingClientRect();
+
+                if (e.type === "touchstart") {
+                    initialX = e.touches[0].clientX;
+                    initialY = e.touches[0].clientY;
+                } else {
+                    initialX = e.clientX;
+                    initialY = e.clientY;
+                }
+                
+                xOffset = initialX - playerRect.left;
+                yOffset = initialY - playerRect.top;
+                
+                isDragging = true;
+                playerBox.style.cursor = 'grabbing';
+            }
+
+            function drag(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+                
+                let clientX, clientY;
+                if (e.type === "touchmove") {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+
+                let newLeft = clientX - containerRect.left - xOffset;
+                let newTop = clientY - containerRect.top - yOffset;
+                
+                // ודא שהריבוע נשאר בתוך גבולות הקונטיינר
+                newLeft = Math.max(0, Math.min(newLeft, containerRect.width - PLAYER_WIDTH));
+                newTop = Math.max(0, Math.min(newTop, containerRect.height - PLAYER_HEIGHT));
+
+                // *** עדכון קריטי: בדיקת התנגשות עם מכשולים אדומים (הפסד) ***
+                if (checkFutureCollisionWithObstacles(newLeft, newTop, PLAYER_WIDTH, PLAYER_HEIGHT)) {
+                    // אם יש התנגשות, מכריזים על הפסד מיידי!
+                    handleBonusResult(false, 'נגעת במכשול האדום הקבוע! הפסד סופי.');
+                    return; 
+                }
+                // **********************************
+
+                playerBox.style.left = `${newLeft}px`;
+                playerBox.style.top = `${newTop}px`;
+                
+                // בדיקת תנאי ניצחון תוך כדי גרירה
+                checkBonusWinCondition();
+            }
+
+            function dragEnd() {
+                if (!isDragging) return;
+                isDragging = false;
+                playerBox.style.cursor = 'grab';
+            }
+
+            // הסרת מאזינים קודמים והוספת חדשים למניעת כפילויות (לוגיקה סטנדרטית)
+            playerBox.removeEventListener("mousedown", playerBox._mousedownHandler);
+            playerBox.removeEventListener("touchstart", playerBox._touchstartHandler);
+            document.removeEventListener("mousemove", document._mousemoveHandler);
+            document.removeEventListener("mouseup", document._mouseupHandler);
+            document.removeEventListener("touchmove", document._touchmoveHandler);
+            document.removeEventListener("touchend", document._touchendHandler);
+            
+            playerBox._mousedownHandler = dragStart;
+            playerBox._touchstartHandler = dragStart;
+            document._mousemoveHandler = drag;
+            document._mouseupHandler = dragEnd;
+            document._touchmoveHandler = drag;
+            document._touchendHandler = dragEnd;
+
+
+            // אירועי עכבר
+            playerBox.addEventListener("mousedown", playerBox._mousedownHandler);
+            document.addEventListener("mousemove", document._mousemoveHandler);
+            document.addEventListener("mouseup", document._mouseupHandler);
+
+            // אירועי מגע (לנייד)
+            playerBox.addEventListener("touchstart", playerBox._touchstartHandler);
+            document.addEventListener("touchmove", document._touchmoveHandler, { passive: false });
+            document.addEventListener("touchend", document._touchendHandler);
+        }
+
+        // *** פונקציה שמזיזה את הריבוע האדום לכיוון השחקן ***
+        function moveDangerBox() {
+            const playerBox = document.getElementById('player-box');
+            const dangerBox = document.getElementById('danger-box');
+            
+            const DANGER_WIDTH = 30; 
+            const DANGER_HEIGHT = 30; 
+
+            // מיקום מרכז יחסי של הריבועים (בתוך הקונטיינר)
+            const playerLeft = parseFloat(playerBox.style.left) || 0;
+            const playerTop = parseFloat(playerBox.style.top) || 0;
+            const dangerLeft = parseFloat(dangerBox.style.left) || 0;
+            const dangerTop = parseFloat(dangerBox.style.top) || 0;
+
+            const playerCenterX = playerLeft + 40 / 2; // רוחב/2
+            const playerCenterY = playerTop + 40 / 2; 
+            
+            const dangerCenterX = dangerLeft + DANGER_WIDTH / 2;
+            const dangerCenterY = dangerTop + DANGER_HEIGHT / 2;
+
+
+            // חישוב וקטור הכיוון
+            const dx = playerCenterX - dangerCenterX;
+            const dy = playerCenterY - dangerCenterY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            // ודא שהמרחק גדול מ-0 (כדי למנוע חלוקה באפס)
+            if (distance > 0) {
+                // חישוב צעד קטן בכיוון השחקן (נורמליזציה של הווקטור והכפלה במהירות)
+                const stepX = (dx / distance) * DANGER_SPEED; // שימוש במהירות המוגדלת (6.0)
+                const stepY = (dy / distance) * DANGER_SPEED; // שימוש במהירות המוגדלת (6.0)
+
+                // עדכון מיקום הריבוע האדום
+                let newLeft = dangerLeft + stepX;
+                let newTop = dangerTop + stepY;
+                
+                // הגבלת המיקום לגבולות הקונטיינר (300x300)
+                const containerSize = 300;
+                let finalLeft = Math.max(0, Math.min(newLeft, containerSize - DANGER_WIDTH));
+                let finalTop = Math.max(0, Math.min(newTop, containerSize - DANGER_HEIGHT));
+
+                // *** עדכון קריטי: אין בדיקת התנגשות עם מכשולים ***
+                // הריבוע האדום הרודף (dangerBox) יכול לעבור עכשיו דרך המכשולים האדומים הקבועים
+                
+                // עדכון מיקום סופי
+                dangerBox.style.left = `${finalLeft}px`;
+                dangerBox.style.top = `${finalTop}px`;
+            }
+            
+            // בדיקת תנאי הפסד (התנגשות עם השחקן)
+            if (checkCollision(playerBox, dangerBox)) {
+                handleBonusResult(false, 'הריבוע האדום הרודף נגע בך! הפסד סופי.');
+            }
+        }
+
+
+        // לוגיקת משחק הבונוס הראשי
+        function startBonusSurvivalGame() {
+            const gameScreen = document.getElementById('bonus-game-screen');
+            const resultMsg = document.getElementById('bonus-result-message');
+            const playerBox = document.getElementById('player-box');
+            const dangerBox = document.getElementById('danger-box');
+            const startBtn = document.getElementById('start-bonus-btn');
+
+            // *** נעילת גלילה ***
+            document.body.style.overflowY = 'hidden'; 
+
+            // ניקוי טיימרים קודמים
+            clearInterval(bonusInterval);
+            bonusInterval = null; 
+            
+            resultMsg.textContent = 'העבר/י את הריבוע הכחול אל המטרה הצהובה!';
+            startBtn.disabled = true;
+
+            // איפוס מיקומים לריבועים
+            // מיקום התחלה חדש לשחקן (כחול): פינה שמאלית תחתונה, הרחק מהמכשולים
+            playerBox.style.left = '20px'; 
+            playerBox.style.top = '240px'; 
+            playerBox.style.transform = 'none'; 
+
+            // איפוס מיקום ריבוע הסכנה (אדום הרודף)
+            const CONTAINER_SIZE = 300;
+            const DANGER_SIZE = 30;
+            dangerBox.style.left = '240px'; // פינה ימנית עליונה
+            dangerBox.style.top = `${CONTAINER_SIZE - DANGER_SIZE - 20}px`; // פינה ימנית תחתונה (רחוק מהשחקן)
+
+            // הפעלת לוגיקת גרירה והגדרת פונקציית העקיבה
+            setupDragAndDrop();
+
+            // הפעלת לוגיקת תנועת ריבוע הסכנה באמצעות אינטרוול
+            bonusInterval = setInterval(moveDangerBox, BONUS_GAME_INTERVAL_MS); 
+        }
+
+        function checkBonusWinCondition() {
+            const playerBox = document.getElementById('player-box');
+            const targetBox = document.getElementById('target-box');
+
+            if (checkCollision(playerBox, targetBox)) {
+                
+                const playerRect = playerBox.getBoundingClientRect();
+                const targetRect = targetBox.getBoundingClientRect();
+
+                // כדי לזכות, הריבוע הכחול צריך להיות מוכל לגמרי בתוך הצהוב
+                if (playerRect.left >= targetRect.left &&
+                    playerRect.right <= targetRect.right &&
+                    playerRect.top >= targetRect.top &&
+                    playerRect.bottom <= targetRect.bottom) {
+                    
+                    if (document.getElementById('bonus-game-screen').style.display === 'flex') {
+                         handleBonusResult(true, 'ניצחון! הצלחת לחמוק מההפסד!');
+                    }
+                }
+            }
+        }
+        
+        function handleBonusResult(win, message) {
+            const gameScreen = document.getElementById('bonus-game-screen');
+            const resultMsg = document.getElementById('bonus-result-message');
+            const choicesDiv = document.querySelector('.choices');
+            const resetBtn = document.getElementById('reset-game-btn');
+            const startBtn = document.getElementById('start-bonus-btn');
+
+            // ניקוי טיימרים
+            clearInterval(bonusInterval);
+            bonusInterval = null;
+            startBtn.disabled = false;
+            
+            // **איפוס מיידי של הגרירה**
+            isDragging = false; 
+            
+            // *** שחרור הגלילה בסיום משחק הבונוס ***
+            document.body.style.overflowY = 'auto'; 
+
+            resultMsg.textContent = message;
+
+            if (win) {
+                // 1. איפוס הניקוד ל-9-9
+                playerScore = MAX_SCORE - 1; 
+                robotScore = MAX_SCORE - 1;
+                playerScoreSpan.textContent = playerScore;
+                robotScoreSpan.textContent = robotScore;
+                
+                // 2. החזרת מצב המשחק לרמת 'הזדמנות אחרונה'
+                gameOver = false;
+                isFrozen = false;
+                
+                gameScreen.style.display = 'none';
+                choicesDiv.style.display = 'flex';
+                document.getElementById('result-message').innerHTML = `**🎊 חזרה לחיים!** הניקוד עומד על ${playerScore}:${robotScore}. היזהר/י!`;
+                document.getElementById('result-message').style.color = '#2ecc71'; 
+                document.getElementById('surrender-btn').disabled = false; 
+                
+            } else {
+                // 3. הפסד סופי, כפתור "שחק שוב" רגיל
+                gameOver = true;
+                resultMsg.textContent += ' סוף המשחק.';
+                // השהייה קצרה לפני הצגת כפתור "שחק שוב" כדי לאפשר לקרוא את ההודעה
+                setTimeout(() => {
+                    resetBtn.style.display = 'block';
+                }, 1500);
+            }
+        }
+        
+        // ********** פונקציית עדכון ניקוד (ללא שינוי) **********
+        function updateScore(winner) {
+            if (isFrozen || gameOver) return;
+
+            const playerChoice = document.getElementById('player-display').textContent;
+            const robotChoice = document.getElementById('robot-display').textContent; 
+            const scoreBall = document.getElementById('score-effect-ball'); 
+            const choiceButtons = document.querySelectorAll('.choice-btn'); 
+            const resultMessageElement = document.getElementById('result-message');
+            
+            isFrozen = true;
+            choiceButtons.forEach(btn => btn.disabled = true); 
+
+            if (winner === 'תיקו') {
+                resultMessageElement.innerHTML = `🤝 **תיקו!** בחרתם שניהם ${playerChoice}.`;
+                resultMessageElement.style.color = '#f1c40f'; 
+                isFrozen = false; 
+                choiceButtons.forEach(btn => btn.disabled = false); 
+                document.getElementById('surrender-btn').disabled = false; 
+                return;
+            }
+            
+            // ----------------------------------------
+            // לוגיקת אנימציית '1' מעופף
+            // ----------------------------------------
+            const targetScoreSpan = winner === 'שחקן' ? playerScoreSpan : robotScoreSpan;
+            const targetRect = targetScoreSpan.getBoundingClientRect();
+
+            // חישוב מרכז יעד הניקוד
+            const targetX = targetRect.left + targetRect.width / 2;
+            const targetY = targetRect.top + targetRect.height / 2;
+            
+            // 1. איפוס המעבר הקודם והחזרה למיקום התחלתי (מרכז המסך)
+            scoreBall.style.transition = 'none'; 
+            scoreBall.style.left = '50%';
+            scoreBall.style.top = '50%';
+            scoreBall.style.transform = 'translate(-50%, -50%) scale(1)';
+            
+            scoreBall.style.opacity = '1';
+            
+            if (winner === 'שחקן') {
+                resultMessageElement.innerHTML = `🏆 **ניצחון לך!** ${playerChoice} מנצח את ${robotChoice}.`;
+                resultMessageElement.style.color = '#2ecc71'; 
+                scoreBall.classList.remove('robot-win-color');
+                scoreBall.classList.add('player-win-color');
+            } else { // winner === 'רובוט'
+                resultMessageElement.innerHTML = `😢 **הפסד!** ${robotChoice} מנצח את ${playerChoice}.`;
+                resultMessageElement.style.color = '#e74c3c'; 
+                scoreBall.classList.remove('player-win-color');
+                scoreBall.classList.add('robot-win-color');
+            }
+            
+            // כפיית רי-פיינט (reflow)
+            void scoreBall.offsetWidth; 
+
+            // 2. הפעלת המעבר ליעד
+            scoreBall.style.transition = 'all 0.6s cubic-bezier(0.5, -0.5, 0.5, 1.5)';
+            scoreBall.style.left = `${targetX}px`;
+            scoreBall.style.top = `${targetY}px`;
+            scoreBall.style.transform = 'translate(-50%, -50%) scale(0.5)'; 
+
+            // *** עדכון ניקוד מיידי ***
+            if (winner === 'שחקן') {
+                playerScore++; 
+                playerScoreSpan.textContent = playerScore;
+            } else {
+                robotScore++;
+                robotScoreSpan.textContent = robotScore;
+            }
+            checkGameOver();
+            // ***************************************
+
+            // 3. השהייה לאיפוס האנימציה ושחרור הכפתורים (600ms)
+            setTimeout(() => {
+                // איפוס האנימציה: הסתרת ה-'1' והחזרתו למרכז
+                scoreBall.style.transition = 'none';
+                scoreBall.style.left = '50%';
+                scoreBall.style.top = '50%';
+                scoreBall.style.transform = 'translate(-50%, -50%) scale(1)';
+                scoreBall.style.opacity = '0';
+                
+                // ** הפשרה ושחרור כפתורים רק אם המשחק לא נגמר ואין בונוס הישרדות**
+                const bonusGameScreen = document.getElementById('bonus-game-screen');
+                if (!gameOver && bonusGameScreen.style.display !== 'flex') {
+                    isFrozen = false; 
+                    choiceButtons.forEach(btn => btn.disabled = false);
+                    document.getElementById('surrender-btn').disabled = false;
+                }
+            }, 600); 
+
+            // הוספת הודעת רובוט אוטומטית (1000ms)
+            setTimeout(() => {
+                const character = CHARACTERS[robotCharacterName];
+                const randomMsg = winner === 'שחקן' ? 
+                                  character.auto_lose[Math.floor(Math.random() * character.auto_lose.length)] :
+                                  character.auto_win[Math.floor(Math.random() * character.auto_win.length)];
+                addChatMessage('robot', randomMsg);
+            }, 1000); 
+            // ----------------------------------------
+        }
+
+        function play(playerChoice) {
+             if (gameOver || isFrozen || isBonusGame) return; 
+
+            const robotChoice = getRobotChoice();
+            
+            lastRobotChoice = robotChoice;
+
+            document.getElementById('player-display').textContent = playerChoice;
+            document.getElementById('robot-display').textContent = robotChoice;
+            
+            const winner = determineWinner(playerChoice, robotChoice);
+            updateScore(winner);
+        }
+
+        function initializeGame() {
+            chooseNewRobotName();
+            setupDragAndDrop(); // הגדרת מאזיני הגרירה (הפעולה תוגבל על ידי !bonusInterval)
+            
+            function playHandler(e) {
+                const playerChoice = e.target.dataset.choice;
+                play(playerChoice);
+            }
+            
+            choiceButtons.forEach(button => {
+                button.removeEventListener('click', button._playHandler || function(){}); 
+                button._playHandler = playHandler; 
+                button.addEventListener('click', playHandler);
+            });
+        }
+        
+    </script>
+</body>
+</html>
